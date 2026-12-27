@@ -51,6 +51,13 @@ const hindiCleanupRules: Array<[RegExp, string]> = [
   [/थॉमस(?=\s+(?:मॉडल|के|का|की))/g, 'थॉमसन'],
 ]
 
+// A word the model repeated by mistake. It must match whole words, hyphenated
+// ones included, or "समान मान" and "ताप तापमान" lose one of their two words.
+// Words with fewer than four letters are left alone, because Hindi repeats
+// those on purpose: "कभी कभी" means "sometimes".
+const repeatedWord =
+  /(?<![\p{L}\p{M}\p{N}]-?)((?:\p{L}\p{M}*){4,})(?:\s+\1)+(?!-?[\p{L}\p{M}\p{N}])/gu
+
 function cleanHindiTranslation(text: string) {
   let cleaned = text
 
@@ -58,10 +65,7 @@ function cleanHindiTranslation(text: string) {
     cleaned = cleaned.replace(pattern, replacement)
   }
 
-  return cleaned.replace(
-    /([\p{L}\p{M}]{3,})(?:\s+\1)+/gu,
-    '$1',
-  )
+  return cleaned.replace(repeatedWord, '$1')
 }
 
 function hasKnownMalformedHindi(text: string) {
