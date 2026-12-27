@@ -5,6 +5,7 @@ import {
   asStringArray,
   type FlowItem,
   type JsonRecord,
+  type LessonLanguage,
   type TeachStep,
 } from '@/lib/lessonExperience'
 
@@ -145,6 +146,21 @@ export function getResourceLabelHindi(
   return 'कम-संसाधन कक्षा'
 }
 
+export function formatTime(seconds: number) {
+  const minutes = Math.floor(seconds / 60)
+  const remaining = seconds % 60
+  return `${String(minutes).padStart(2, '0')}:${String(remaining).padStart(2, '0')}`
+}
+
+export function localizedTimeLabel(
+  value: string,
+  language: LessonLanguage,
+) {
+  return language === 'hindi'
+    ? value.replace(/\bmin\b/gi, 'मिनट')
+    : value
+}
+
 function allocateMinutes(
   durationMinutes: number,
 ) {
@@ -209,30 +225,6 @@ function allocateMinutes(
     allocated[target.index] += 1
     remaining -= 1
     cursor += 1
-  }
-
-  while (remaining < 0) {
-    const target = allocated
-      .map((value, index) => ({
-        index,
-        value,
-      }))
-      .filter(
-        (item) =>
-          item.value > 1,
-      )
-      .sort(
-        (left, right) =>
-          right.value -
-          left.value,
-      )[0]
-
-    if (!target) {
-      break
-    }
-
-    allocated[target.index] -= 1
-    remaining += 1
   }
 
   return allocated

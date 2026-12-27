@@ -1,3 +1,4 @@
+import { ArrowMarker } from '@/components/lesson/DiagramFrame'
 import TopicLessonVisual from '@/components/lesson/TopicLessonVisual'
 import { useLessonTranslation } from '@/hooks/useLessonTranslation'
 import {
@@ -36,11 +37,7 @@ function ThermalTransferVisual({ lesson, presentation = false, language = 'engli
 
       <div className="overflow-x-auto p-4 sm:p-6">
         <svg viewBox="0 0 940 520" className="min-w-[720px]" role="img" aria-label="Thermal energy transfers from a hotter object to a colder object until thermal equilibrium">
-          <defs>
-            <marker id="thermal-arrow" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto" markerUnits="strokeWidth">
-              <path d="M0,0 L0,6 L7,3 z" fill="#f3c96b" />
-            </marker>
-          </defs>
+          <ArrowMarker id="thermal-arrow" />
 
           <text x="470" y="35" textAnchor="middle" fill="#d9eadc" fontSize="16" fontWeight="700">{hindi ? 'संतुलन से पहले' : 'Before equilibrium'}</text>
 

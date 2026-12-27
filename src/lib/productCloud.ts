@@ -48,6 +48,10 @@ async function jsonOrThrow<T>(response: Response, fallback: string): Promise<T> 
   return (await response.json()) as T
 }
 
+// Product and Demo Mode intentionally use separate persistence boundaries.
+// Demo Topic plans stay in browser-local demo storage and are never
+// auto-imported into an authenticated teacher account. Product-generated
+// Topic plans are saved explicitly at generation time.
 const AUTHENTICATED_TOPIC_ORIGIN = 'authenticated_topic'
 
 async function listCloudPlansRaw(): Promise<CloudPlan[]> {

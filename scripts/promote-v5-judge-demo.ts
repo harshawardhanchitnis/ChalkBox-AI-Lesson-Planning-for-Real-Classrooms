@@ -1652,51 +1652,11 @@ if (
   )
 
   console.log(
-    'Status                       : JUDGE_READY',
-  )
-
-  console.log(
-    'Fully audited                : YES',
-  )
-
-  console.log(
-    'Immutable                    : YES',
-  )
-
-  console.log(
-    'Semantic repair used         : NO',
-  )
-
-  console.log(
     `Deterministic normalizations : ${normalizationCount}`,
   )
 
   console.log(
     `Major concepts               : ${conceptCount}/${conceptCount}`,
-  )
-
-  console.log(
-    'Lesson claim gate            : PASS',
-  )
-
-  console.log(
-    'Audit claim gate             : PASS',
-  )
-
-  console.log(
-    'Current catalog revalidated  : YES',
-  )
-
-  console.log(
-    'Overall score                : 10/10',
-  )
-
-  console.log(
-    'AI calls                     : 0',
-  )
-
-  console.log(
-    'Supabase writes              : 0',
   )
 
   console.log(
@@ -1745,20 +1705,6 @@ if (
     `Current catalog  : ${currentCatalogSha256}`,
   )
 
-  console.log(
-    '\nNEXT GATE:',
-  )
-
-  console.log(
-    [
-      'Force and Laws of Motion is frozen.',
-      'Do not regenerate, normalize, audit or promote it again.',
-      'Before generating the next chapter, bind Generator v5',
-      'directly to an exact source-catalog SHA so future artifacts',
-      'record the precise catalog revision used at generation time.',
-    ].join(' '),
-  )
-
   console.log()
 }
 
@@ -1789,22 +1735,6 @@ main().catch(
         : String(
             error,
           ),
-    )
-
-    console.error(
-      '\nNo AI call was made.',
-    )
-
-    console.error(
-      'No source lesson was modified.',
-    )
-
-    console.error(
-      'No audit artifact was modified.',
-    )
-
-    console.error(
-      'No Supabase data was changed.\n',
     )
 
     process.exitCode =

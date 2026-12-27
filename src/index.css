@@ -27,33 +27,6 @@
   -moz-osx-font-smoothing: grayscale;
 
   /* -------------------------------------------------------
-     ChalkBox brand palette
-     ------------------------------------------------------- */
-
-  --chalkbox-green-950: #062719;
-  --chalkbox-green-900: #0a3825;
-  --chalkbox-green-800: #0f5132;
-  --chalkbox-green-700: #176b43;
-  --chalkbox-green-600: #208653;
-  --chalkbox-green-500: #36a669;
-  --chalkbox-green-400: #64bd83;
-
-  --chalkbox-sage-200: #d8e7d6;
-  --chalkbox-sage-100: #e9f1e6;
-  --chalkbox-sage-50: #f3f7f0;
-
-  --chalkbox-cream: #f8f7f1;
-  --chalkbox-paper: #fffef9;
-  --chalkbox-paper-soft: #fcfbf6;
-
-  --chalkbox-ink: #17211b;
-  --chalkbox-ink-soft: #344139;
-  --chalkbox-muted: #68736c;
-
-  --chalkbox-border: #dde4da;
-  --chalkbox-border-strong: #cbd8c9;
-
-  /* -------------------------------------------------------
      shadcn semantic tokens
      ------------------------------------------------------- */
 
@@ -84,31 +57,9 @@
   --input: #d7e0d5;
   --ring: #36a669;
 
-  /* Charts */
-
-  --chart-1: #0f5132;
-  --chart-2: #208653;
-  --chart-3: #64bd83;
-  --chart-4: #9bcaa8;
-  --chart-5: #d8e7d6;
-
   /* Slightly softer, premium cards */
 
   --radius: 0.75rem;
-
-  /* Sidebar */
-
-  --sidebar: #fbfaf5;
-  --sidebar-foreground: #17211b;
-
-  --sidebar-primary: #0f5132;
-  --sidebar-primary-foreground: #ffffff;
-
-  --sidebar-accent: #e9f1e6;
-  --sidebar-accent-foreground: #0f5132;
-
-  --sidebar-border: #dde4da;
-  --sidebar-ring: #36a669;
 }
 
 /* =========================================================
@@ -146,21 +97,6 @@
   --color-input: var(--input);
   --color-ring: var(--ring);
 
-  --color-chart-1: var(--chart-1);
-  --color-chart-2: var(--chart-2);
-  --color-chart-3: var(--chart-3);
-  --color-chart-4: var(--chart-4);
-  --color-chart-5: var(--chart-5);
-
-  --color-sidebar: var(--sidebar);
-  --color-sidebar-foreground: var(--sidebar-foreground);
-  --color-sidebar-primary: var(--sidebar-primary);
-  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
-  --color-sidebar-accent: var(--sidebar-accent);
-  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
-  --color-sidebar-border: var(--sidebar-border);
-  --color-sidebar-ring: var(--sidebar-ring);
-
   --radius-sm: calc(var(--radius) * 0.6);
   --radius-md: calc(var(--radius) * 0.8);
   --radius-lg: var(--radius);
@@ -168,52 +104,6 @@
   --radius-2xl: calc(var(--radius) * 1.8);
   --radius-3xl: calc(var(--radius) * 2.2);
   --radius-4xl: calc(var(--radius) * 2.6);
-}
-
-/* =========================================================
-   Dark mode
-   Not currently part of the ChalkBox MVP, but kept compatible
-   ========================================================= */
-
-.dark {
-  --background: #081b12;
-  --foreground: #f5f7f3;
-
-  --card: #0d281b;
-  --card-foreground: #f5f7f3;
-
-  --popover: #0d281b;
-  --popover-foreground: #f5f7f3;
-
-  --primary: #64bd83;
-  --primary-foreground: #062719;
-
-  --secondary: #173827;
-  --secondary-foreground: #f4f7f2;
-
-  --muted: #173126;
-  --muted-foreground: #abb9af;
-
-  --accent: #173827;
-  --accent-foreground: #eaf5ec;
-
-  --destructive: #ef6666;
-
-  --border: rgba(255, 255, 255, 0.12);
-  --input: rgba(255, 255, 255, 0.14);
-  --ring: #64bd83;
-
-  --sidebar: #0a2117;
-  --sidebar-foreground: #f5f7f3;
-
-  --sidebar-primary: #64bd83;
-  --sidebar-primary-foreground: #062719;
-
-  --sidebar-accent: #173827;
-  --sidebar-accent-foreground: #f5f7f3;
-
-  --sidebar-border: rgba(255, 255, 255, 0.1);
-  --sidebar-ring: #64bd83;
 }
 
 /* =========================================================
@@ -284,49 +174,9 @@
   }
 }
 
-/* =========================================================
-   ChalkBox utility classes
-   ========================================================= */
-
-.chalkbox-page {
-  min-height: 100vh;
-  background-color: var(--chalkbox-cream);
-}
-
-.chalkbox-paper {
-  background-color: var(--chalkbox-paper);
-  border: 1px solid var(--chalkbox-border);
-}
-
-.chalkbox-soft-surface {
-  background-color: var(--chalkbox-sage-50);
-  border: 1px solid var(--chalkbox-border);
-}
-
-.chalkbox-shadow {
-  box-shadow:
-    0 1px 2px rgba(6, 39, 25, 0.03),
-    0 12px 32px rgba(6, 39, 25, 0.07);
-}
-
-.chalkbox-shadow-lg {
-  box-shadow:
-    0 4px 12px rgba(6, 39, 25, 0.04),
-    0 24px 64px rgba(6, 39, 25, 0.1);
-}
-
-.chalkbox-chalk-line {
-  background-image: linear-gradient(
-    90deg,
-    transparent,
-    rgba(15, 81, 50, 0.3),
-    transparent
-  );
-}
-
 ::selection {
   color: #ffffff;
-  background: var(--chalkbox-green-700);
+  background: #176b43;
 }
 
 /* CHALKBOX_PRODUCT_PRINT_V3 */
@@ -334,36 +184,6 @@
   /* Screen-collapsed lesson blocks must always be present in exported lessons. */
   [data-chalkbox-section-body] {
     display: block !important;
-  }
-
-  /* Private/unseen textbook visuals must fit the printable page, never scroll or clip. */
-  [data-chalkbox-visual-frame] {
-    width: 100% !important;
-    max-width: 100% !important;
-    overflow: visible !important;
-    break-inside: avoid !important;
-    page-break-inside: avoid !important;
-  }
-
-  [data-chalkbox-visual-scroll] {
-    width: 100% !important;
-    max-width: 100% !important;
-    overflow: visible !important;
-    padding-left: 0 !important;
-    padding-right: 0 !important;
-  }
-
-  [data-chalkbox-visual-scroll] svg {
-    display: block !important;
-    width: 100% !important;
-    max-width: 100% !important;
-    min-width: 0 !important;
-    height: auto !important;
-    overflow: visible !important;
-  }
-
-  [data-chalkbox-visual-scroll] svg text {
-    opacity: 1 !important;
   }
 }
 /* CHALKBOX_PRODUCT_PRINT_VISUAL_SURGICAL_V4

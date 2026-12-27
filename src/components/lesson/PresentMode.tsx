@@ -32,6 +32,8 @@ import {
 } from '@/lib/lessonExperience'
 import {
   adaptTeachSteps,
+  formatTime,
+  localizedTimeLabel,
   type LessonSourceMode,
   type ResourceLevel,
 } from '@/lib/lessonPresentation'
@@ -97,23 +99,6 @@ function structurePresentationText(text: string) {
     .filter(Boolean)
 
   return { lead, points }
-}
-
-function formatTime(seconds: number) {
-  const minutes = Math.floor(
-    seconds / 60,
-  )
-  const remaining = seconds % 60
-  return `${String(minutes).padStart(2, '0')}:${String(remaining).padStart(2, '0')}`
-}
-
-function localizedTimeLabel(
-  value: string,
-  language: LessonLanguage,
-) {
-  return language === 'hindi'
-    ? value.replace(/\bmin\b/gi, 'मिनट')
-    : value
 }
 
 function hardWrapText(text: string, maxChars: number) {

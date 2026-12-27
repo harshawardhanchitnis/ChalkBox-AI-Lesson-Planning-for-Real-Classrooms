@@ -321,30 +321,6 @@ function containsObviousPii(
   )
 }
 
-function requestModeGuidance(
-  request: TopicRequest,
-) {
-  if (
-    request.requestMode ===
-    'focused'
-  ) {
-    return `
-FOCUSED TEACHING HELP MODE:
-- Solve the teacher's specific teaching problem rather than expanding into a whole chapter survey.
-- Keep every section tightly tied to the requested concept, misconception, demonstration, explanation or question.
-- The board plan should be compact and usable immediately.
-- Use one strong analogy/example and one feasible activity/demonstration rather than breadth for its own sake.
-- Practice and exit checks must test the exact requested concept.
-- Populate focusedHelp as the primary compact teaching package. Do not turn it into a chapter summary; each field should be immediately usable in class.`
-  }
-
-  return `
-COMPLETE LESSON MODE:
-- Build a coherent classroom-ready lesson with progression from hook to explanation to application and checking.
-- Cover the requested topic at an appropriate breadth for the selected class and available time.
-- Prioritize what can realistically be taught in the selected duration; do not claim to exhaust an oversized chapter if the request is broader than the time allows.`
-}
-
 function resourceGuidance(
   resourceLevel: ResourceLevel,
 ) {
@@ -360,38 +336,6 @@ function resourceGuidance(
   }
 
   return 'Low-resource classroom: board-first, no projector/internet dependency, no specialist apparatus requirement; prefer paper, pencils and safe everyday objects.'
-}
-
-function focusedHelpContract(
-  request: TopicRequest,
-) {
-  if (
-    request.requestMode !==
-    'focused'
-  ) {
-    return ''
-  }
-
-  return `,
-    "focusedHelp": {
-      "teachingGoal": "one precise outcome for the teacher's exact problem",
-      "boardPlan": "compact board layout for this one concept",
-      "explainSimply": "short teacher-ready explanation focused only on the requested issue",
-      "visualOrAnalogy": "one strong visual or analogy and how to use it",
-      "example": "one concise example tied to the exact concept",
-      "activity": "one feasible micro-activity or demonstration",
-      "commonMisconception": {
-        "misconception": "the most likely wrong idea",
-        "correction": "how the teacher should correct it"
-      },
-      "quickCheck": {
-        "question": "one diagnostic question",
-        "expectedAnswer": "concise expected answer"
-      },
-      "reteachSteps": [
-        "2-4 alternative teacher moves if students still do not understand"
-      ]
-    }`
 }
 
 function focusedGenerationPrompt(
@@ -555,7 +499,11 @@ Resources: ${resourceGuidance(request.resourceLevel)}
 Classroom context: ${request.classroomContext || 'Not supplied'}
 Teacher request: ${request.teacherRequest}
 Display language selected by teacher: ${request.language}. Generate the canonical lesson in ENGLISH only; ChalkBox translates presentation locally when Hindi is selected.
-${requestModeGuidance(request)}
+
+COMPLETE LESSON MODE:
+- Build a coherent classroom-ready lesson with progression from hook to explanation to application and checking.
+- Cover the requested topic at an appropriate breadth for the selected class and available time.
+- Prioritize what can realistically be taught in the selected duration; do not claim to exhaust an oversized chapter if the request is broader than the time allows.
 
 QUALITY RULES
 - Science must be accurate and age-appropriate for Class ${request.classLevel}.
@@ -715,7 +663,7 @@ RETURN JSON ONLY with this shape:
       "quickChecks": [
         {"question": "question", "expectedAnswer": "answer"}
       ]
-    }${focusedHelpContract(request)},
+    },
     "formulaCards": [
       {"label": "formula name", "formula": "equation", "note": "meaning/condition"}
     ]
@@ -1064,6 +1012,35 @@ function containsForbiddenSourceKey(
   return false
 }
 
+const forbiddenProvenanceWording = [
+  'source_verified',
+  'source verified',
+  'textbook_activity',
+  'textbook_example',
+  'source_grounded',
+  'according to ncert',
+  'ncert page',
+  'textbook page',
+]
+
+function checkProvenance(
+  lesson: JsonRecord,
+  errors: string[],
+) {
+  if (containsForbiddenSourceKey(lesson)) {
+    errors.push(
+      'Topic Mode lesson must not contain sourcePages/citation fields.',
+    )
+  }
+
+  const serialized = JSON.stringify(lesson).toLowerCase()
+  if (forbiddenProvenanceWording.some((text) => serialized.includes(text))) {
+    errors.push(
+      'Topic Mode lesson contains forbidden textbook-provenance wording.',
+    )
+  }
+}
+
 function validateLesson(
   lesson: unknown,
   request: TopicRequest,
@@ -1197,27 +1174,7 @@ function validateLesson(
       }
     }
 
-    if (containsForbiddenSourceKey(lesson)) {
-      errors.push(
-        'Topic Mode lesson must not contain sourcePages/citation fields.',
-      )
-    }
-
-    const serialized = JSON.stringify(lesson).toLowerCase()
-    if (
-      serialized.includes('source_verified') ||
-      serialized.includes('source verified') ||
-      serialized.includes('textbook_activity') ||
-      serialized.includes('textbook_example') ||
-      serialized.includes('source_grounded') ||
-      serialized.includes('according to ncert') ||
-      serialized.includes('ncert page') ||
-      serialized.includes('textbook page')
-    ) {
-      errors.push(
-        'Topic Mode lesson contains forbidden textbook-provenance wording.',
-      )
-    }
+    checkProvenance(lesson, errors)
 
     return errors
   }
@@ -1440,149 +1397,7 @@ function validateLesson(
     )
   }
 
-  if (
-    request.requestMode ===
-    'focused'
-  ) {
-    const focusedHelp =
-      isRecord(
-        lesson.focusedHelp,
-      )
-        ? lesson.focusedHelp
-        : null
-
-    if (!focusedHelp) {
-      errors.push(
-        'focusedHelp is required in focused mode.',
-      )
-    } else {
-      const requiredFocusedStrings = [
-        'teachingGoal',
-        'boardPlan',
-        'explainSimply',
-        'visualOrAnalogy',
-        'example',
-        'activity',
-      ]
-
-      for (const key of
-        requiredFocusedStrings) {
-        if (
-          !hasNonEmptyString(
-            focusedHelp,
-            key,
-          )
-        ) {
-          errors.push(
-            `focusedHelp.${key} is required.`,
-          )
-        }
-      }
-
-      const misconception =
-        isRecord(
-          focusedHelp
-            .commonMisconception,
-        )
-          ? focusedHelp
-              .commonMisconception
-          : null
-
-      if (
-        !misconception ||
-        !hasNonEmptyString(
-          misconception,
-          'misconception',
-        ) ||
-        !hasNonEmptyString(
-          misconception,
-          'correction',
-        )
-      ) {
-        errors.push(
-          'focusedHelp.commonMisconception needs a misconception and correction.',
-        )
-      }
-
-      const quickCheck =
-        isRecord(
-          focusedHelp.quickCheck,
-        )
-          ? focusedHelp.quickCheck
-          : null
-
-      if (
-        !quickCheck ||
-        !hasNonEmptyString(
-          quickCheck,
-          'question',
-        ) ||
-        !hasNonEmptyString(
-          quickCheck,
-          'expectedAnswer',
-        )
-      ) {
-        errors.push(
-          'focusedHelp.quickCheck needs a question and expectedAnswer.',
-        )
-      }
-
-      if (
-        asStringArray(
-          focusedHelp.reteachSteps,
-        ).length < 2
-      ) {
-        errors.push(
-          'focusedHelp.reteachSteps needs at least two steps.',
-        )
-      }
-    }
-  }
-
-  if (
-    containsForbiddenSourceKey(
-      lesson,
-    )
-  ) {
-    errors.push(
-      'Topic Mode lesson must not contain sourcePages/citation fields.',
-    )
-  }
-
-  const serialized =
-    JSON.stringify(lesson)
-      .toLowerCase()
-
-  if (
-    serialized.includes(
-      'source_verified',
-    ) ||
-    serialized.includes(
-      'source verified',
-    ) ||
-    serialized.includes(
-      'textbook_activity',
-    ) ||
-    serialized.includes(
-      'textbook_example',
-    ) ||
-    serialized.includes(
-      'source_grounded',
-    ) ||
-    serialized.includes(
-      'according to ncert',
-    ) ||
-    serialized.includes(
-      'ncert page',
-    ) ||
-    serialized.includes(
-      'textbook page',
-    )
-  ) {
-    errors.push(
-      'Topic Mode lesson contains forbidden textbook-provenance wording.',
-    )
-  }
+  checkProvenance(lesson, errors)
 
   return errors
 }

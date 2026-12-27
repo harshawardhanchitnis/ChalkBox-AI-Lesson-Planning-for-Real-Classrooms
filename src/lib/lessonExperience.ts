@@ -66,66 +66,6 @@ export const lessonSectionLabels:
       'Lesson Materials',
   }
 
-export const lessonFlowItems:
-  FlowItem[] = [
-    {
-      key: 'hook',
-      label: 'Hook',
-      minutes: '0–3 min',
-      description:
-        'Spark curiosity and activate prior knowledge.',
-    },
-    {
-      key: 'define',
-      label: 'Define',
-      minutes: '3–8 min',
-      description:
-        'Establish the essential vocabulary and formulas.',
-    },
-    {
-      key: 'explain',
-      label: 'Explain',
-      minutes: '8–16 min',
-      description:
-        'Connect the core ideas and explain why they work.',
-    },
-    {
-      key: 'visualize',
-      label: 'Visualize',
-      minutes: '16–21 min',
-      description:
-        'Use the board visual to make the concept concrete.',
-    },
-    {
-      key: 'activity',
-      label: 'Activity',
-      minutes: '21–28 min',
-      description:
-        'Move from explanation to hands-on observation.',
-    },
-    {
-      key: 'example',
-      label: 'Example',
-      minutes: '28–33 min',
-      description:
-        'Work through one representative problem.',
-    },
-    {
-      key: 'practice',
-      label: 'Practice',
-      minutes: '33–37 min',
-      description:
-        'Let students apply the idea themselves.',
-    },
-    {
-      key: 'checkUnderstanding',
-      label: 'Check Understanding',
-      minutes: '37–40 min',
-      description:
-        'Confirm understanding before the class ends.',
-    },
-  ]
-
 export function isRecord(
   value: unknown,
 ): value is JsonRecord {

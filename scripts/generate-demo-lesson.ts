@@ -103,12 +103,6 @@ const MAX_OUTPUT_TOKENS =
 const REQUEST_TIMEOUT_MS =
   180_000
 
-const MAX_ATTEMPTS =
-  1 
-
-const RETRY_BASE_DELAY_MS =
-  8_000
-
 /* ============================================================
    PATHS
    ============================================================ */
@@ -447,30 +441,6 @@ const ai =
    HELPERS
    ============================================================ */
 
-function sleep(
-  milliseconds: number,
-) {
-  return new Promise<void>(
-    (resolve) =>
-      setTimeout(
-        resolve,
-        milliseconds,
-      ),
-  )
-}
-
-function normalize(
-  value: string,
-) {
-  return value
-    .replace(
-      /\s+/g,
-      ' ',
-    )
-    .trim()
-    .toLowerCase()
-}
-
 function isObject(
   value: unknown,
 ): value is Record<
@@ -765,164 +735,35 @@ function extractHttpStatus(
     : null
 }
 
-function isTransientError(
-  error: unknown,
-) {
-  const status =
-    extractHttpStatus(
-      error,
-    )
-
-  if (
-    status === 500 ||
-    status === 502 ||
-    status === 503 ||
-    status === 504
-  ) {
-    return true
-  }
-
-  if (
-    status === 429
-  ) {
-    return false
-  }
-
-  const text =
-    collectErrorText(
-      error,
-    )
-      .toUpperCase()
-
-  const patterns = [
-    'FETCH FAILED',
-    'HEADERS TIMEOUT',
-    'BODY TIMEOUT',
-    'UND_ERR_HEADERS_TIMEOUT',
-    'UND_ERR_BODY_TIMEOUT',
-    'UND_ERR_CONNECT_TIMEOUT',
-    'UND_ERR_SOCKET',
-    'ECONNRESET',
-    'ETIMEDOUT',
-    'EAI_AGAIN',
-    'SOCKET HANG UP',
-    'NETWORK ERROR',
-    'NETWORKERROR',
-  ]
-
-  return patterns.some(
-    (pattern) =>
-      text.includes(
-        pattern,
-      ),
-  )
-}
-
 /* ============================================================
-   BOUNDED RETRY
+   MODEL CALL
    ============================================================ */
 
-async function withRetry<T>(
-  operation:
-    () => Promise<T>,
+/*
+ * One attempt only, to preserve the daily quota. A failed call is
+ * reported and the generation can be started again by hand.
+ */
+async function runOnce<T>(
+  operation: () => Promise<T>,
 ) {
-  let lastError:
-    unknown
+  const startedAt = Date.now()
 
-  for (
-    let attempt = 1;
-    attempt <=
-      MAX_ATTEMPTS;
-    attempt += 1
-  ) {
-    const startedAt =
-      Date.now()
+  console.log(`[Gemini] calling ${GENERATION_MODEL}`)
 
-    console.log(
-      `[Gemini] ${GENERATION_MODEL} attempt ${attempt}/${MAX_ATTEMPTS}`,
-    )
+  try {
+    const value = await operation()
+    const elapsedMs = Date.now() - startedAt
 
-    try {
-      const value =
-        await operation()
+    console.log(`[Gemini] response received in ${elapsedMs} ms\n`)
 
-      const elapsedMs =
-        Date.now() -
-        startedAt
+    return { value, elapsedMs }
+  } catch (error) {
+    console.error(`[Gemini] failed after ${Date.now() - startedAt} ms`)
+    console.error(`[Gemini] status=${extractHttpStatus(error) ?? 'none'}`)
+    console.error(`[Gemini] ${collectErrorText(error)}\n`)
 
-      console.log(
-        `[Gemini] response received in ${elapsedMs} ms\n`,
-      )
-
-      return {
-        value,
-        attempt,
-        elapsedMs,
-      }
-    } catch (
-      error
-    ) {
-      lastError =
-        error
-
-      const elapsedMs =
-        Date.now() -
-        startedAt
-
-      const transient =
-        isTransientError(
-          error,
-        )
-
-      console.error(
-        `[Gemini] attempt ${attempt} failed after ${elapsedMs} ms`,
-      )
-
-      console.error(
-        `[Gemini] status=${extractHttpStatus(
-          error,
-        ) ?? 'none'} transient=${transient}`,
-      )
-
-      console.error(
-        `[Gemini] ${collectErrorText(
-          error,
-        )}\n`,
-      )
-
-      if (
-        !transient
-      ) {
-        throw error
-      }
-
-      if (
-        attempt >=
-        MAX_ATTEMPTS
-      ) {
-        break
-      }
-
-      const delay =
-        RETRY_BASE_DELAY_MS +
-        Math.floor(
-          Math.random() *
-            4_000,
-        )
-
-      console.log(
-        `[Gemini] temporary failure; retrying once in ${Math.ceil(
-          delay / 1000,
-        )}s...\n`,
-      )
-
-      await sleep(
-        delay,
-      )
-    }
+    throw error
   }
-
-  throw lastError
 }
 
 /* ============================================================
@@ -1848,6 +1689,70 @@ type SourceNode = {
   boardDrawingSteps: string[]
 }
 
+/*
+ * A textbook label must exist in the source catalog, and the lesson must
+ * claim at least one of the pages the catalog has for it.
+ */
+type CatalogCheck = {
+  find: (
+    catalog: SourceCatalog,
+    label: string,
+  ) => { sourcePages: number[] } | null
+  missingLabel: [issueType: string, message: string]
+  notFound: [issueType: string, message: string]
+  wrongPages: string
+}
+
+const CATALOG_CHECKS = new Map<string, CatalogCheck>([
+  [
+    'TEXTBOOK_ACTIVITY',
+    {
+      find: (catalog, label) =>
+        findCatalogObjectByExactLabel(catalog, 'ACTIVITY', label),
+      missingLabel: [
+        'MISSING_TEXTBOOK_LABEL',
+        'TEXTBOOK_ACTIVITY requires a catalogued sourceLabel.',
+      ],
+      notFound: [
+        'SOURCE_LABEL_NOT_IN_CATALOG',
+        'is not a catalogued textbook activity. Use CHALKBOX_ACTIVITY with sourceLabel=null if no suitable textbook activity exists.',
+      ],
+      wrongPages: 'CATALOG_SOURCE_PAGE_MISMATCH',
+    },
+  ],
+  [
+    'TEXTBOOK_EXAMPLE',
+    {
+      find: (catalog, label) =>
+        findCatalogObjectByExactLabel(catalog, 'EXAMPLE', label),
+      missingLabel: [
+        'MISSING_TEXTBOOK_LABEL',
+        'TEXTBOOK_EXAMPLE requires a catalogued sourceLabel. Unlabelled source-derived teaching examples must use CHALKBOX_EXAMPLE.',
+      ],
+      notFound: [
+        'SOURCE_LABEL_NOT_IN_CATALOG',
+        'is not a catalogued textbook example. Use CHALKBOX_EXAMPLE with sourceLabel=null instead.',
+      ],
+      wrongPages: 'CATALOG_SOURCE_PAGE_MISMATCH',
+    },
+  ],
+  [
+    'TEXTBOOK_VISUAL',
+    {
+      find: findVisualCatalogObject,
+      missingLabel: [
+        'TEXTBOOK_VISUAL_LABEL_REQUIRED',
+        'TEXTBOOK_VISUAL requires a catalogued Figure/Table label.',
+      ],
+      notFound: [
+        'VISUAL_LABEL_NOT_IN_CATALOG',
+        'is not a catalogued textbook figure/table. Use BOARD_VISUAL with sourceLabel=null for an adapted teacher drawing.',
+      ],
+      wrongPages: 'CATALOG_VISUAL_PAGE_MISMATCH',
+    },
+  ],
+])
+
 function collectSourceNodes(
   value: unknown,
 ) {
@@ -2572,190 +2477,61 @@ function validateLesson(
     }
 
     /* --------------------------------------------------------
-       CATALOG-GROUNDED TEXTBOOK ACTIVITY
+       CATALOG-GROUNDED TEXTBOOK ACTIVITY, EXAMPLE AND VISUAL
        -------------------------------------------------------- */
 
-    if (
-      node.sourceType ===
-        'TEXTBOOK_ACTIVITY'
-    ) {
-      if (
-        !node.sourceLabel
-      ) {
+    const check =
+      CATALOG_CHECKS.get(node.sourceType)
+
+    if (check) {
+      const sourceObject =
+        node.sourceLabel
+          ? check.find(catalog, node.sourceLabel)
+          : null
+
+      if (!node.sourceLabel) {
         error(
           `${node.field}.sourceLabel`,
-          'MISSING_TEXTBOOK_LABEL',
-          'TEXTBOOK_ACTIVITY requires a catalogued sourceLabel.',
+          ...check.missingLabel,
         )
-      } else {
-        const sourceObject =
-          findCatalogObjectByExactLabel(
-            catalog,
-            'ACTIVITY',
-            node.sourceLabel,
-          )
+      } else if (!sourceObject) {
+        const [issueType, message] = check.notFound
 
-        if (
-          !sourceObject
-        ) {
-          error(
-            `${node.field}.sourceLabel`,
-            'SOURCE_LABEL_NOT_IN_CATALOG',
-            [
-              `"${node.sourceLabel}" is not a catalogued textbook activity.`,
-              'Use CHALKBOX_ACTIVITY with sourceLabel=null if no suitable textbook activity exists.',
-            ].join(' '),
-          )
-        } else if (
-          !sourcePagesOverlap(
-            node.sourcePages,
-            sourceObject.sourcePages,
-          )
-        ) {
-          error(
-            `${node.field}.sourcePages`,
-            'CATALOG_SOURCE_PAGE_MISMATCH',
-            [
-              `"${node.sourceLabel}" is catalogued on canonical pages`,
-              `[${sourceObject.sourcePages.join(
-                ', ',
-              )}]`,
-              `but lesson claims [${node.sourcePages.join(
-                ', ',
-              )}].`,
-            ].join(' '),
-            sourceObject.sourcePages,
-          )
-        } else {
-          warning(
-            node.field,
-            'FINAL_ACTIVITY_SEMANTIC_AUDIT_REQUIRED',
-            'Textbook activity label/page provenance passed catalog validation; semantic relevance must still be independently audited.',
-            node.sourcePages,
-          )
-        }
-      }
-    }
-
-    /* --------------------------------------------------------
-       CATALOG-GROUNDED TEXTBOOK EXAMPLE
-       -------------------------------------------------------- */
-
-    if (
-      node.sourceType ===
-        'TEXTBOOK_EXAMPLE'
-    ) {
-      if (
-        !node.sourceLabel
-      ) {
         error(
           `${node.field}.sourceLabel`,
-          'MISSING_TEXTBOOK_LABEL',
+          issueType,
+          `"${node.sourceLabel}" ${message}`,
+        )
+      } else if (
+        !sourcePagesOverlap(
+          node.sourcePages,
+          sourceObject.sourcePages,
+        )
+      ) {
+        error(
+          `${node.field}.sourcePages`,
+          check.wrongPages,
           [
-            'TEXTBOOK_EXAMPLE requires a catalogued sourceLabel.',
-            'Unlabelled source-derived teaching examples must use CHALKBOX_EXAMPLE.',
+            `"${node.sourceLabel}" is catalogued on canonical pages`,
+            `[${sourceObject.sourcePages.join(', ')}]`,
+            `but lesson claims [${node.sourcePages.join(', ')}].`,
           ].join(' '),
+          sourceObject.sourcePages,
         )
-      } else {
-        const sourceObject =
-          findCatalogObjectByExactLabel(
-            catalog,
-            'EXAMPLE',
-            node.sourceLabel,
-          )
-
-        if (
-          !sourceObject
-        ) {
-          error(
-            `${node.field}.sourceLabel`,
-            'SOURCE_LABEL_NOT_IN_CATALOG',
-            [
-              `"${node.sourceLabel}" is not a catalogued textbook example.`,
-              'Use CHALKBOX_EXAMPLE with sourceLabel=null instead.',
-            ].join(' '),
-          )
-        } else if (
-          !sourcePagesOverlap(
-            node.sourcePages,
-            sourceObject.sourcePages,
-          )
-        ) {
-          error(
-            `${node.field}.sourcePages`,
-            'CATALOG_SOURCE_PAGE_MISMATCH',
-            [
-              `"${node.sourceLabel}" is catalogued on canonical pages`,
-              `[${sourceObject.sourcePages.join(
-                ', ',
-              )}]`,
-              `but lesson claims [${node.sourcePages.join(
-                ', ',
-              )}].`,
-            ].join(' '),
-            sourceObject.sourcePages,
-          )
-        }
+      } else if (node.sourceType === 'TEXTBOOK_ACTIVITY') {
+        warning(
+          node.field,
+          'FINAL_ACTIVITY_SEMANTIC_AUDIT_REQUIRED',
+          'Textbook activity label/page provenance passed catalog validation; semantic relevance must still be independently audited.',
+          node.sourcePages,
+        )
       }
     }
-
-    /* --------------------------------------------------------
-       CATALOG-GROUNDED TEXTBOOK VISUAL
-       -------------------------------------------------------- */
 
     if (
       node.sourceType ===
         'TEXTBOOK_VISUAL'
     ) {
-      if (
-        !node.sourceLabel
-      ) {
-        error(
-          `${node.field}.sourceLabel`,
-          'TEXTBOOK_VISUAL_LABEL_REQUIRED',
-          'TEXTBOOK_VISUAL requires a catalogued Figure/Table label.',
-        )
-      } else {
-        const sourceObject =
-          findVisualCatalogObject(
-            catalog,
-            node.sourceLabel,
-          )
-
-        if (
-          !sourceObject
-        ) {
-          error(
-            `${node.field}.sourceLabel`,
-            'VISUAL_LABEL_NOT_IN_CATALOG',
-            [
-              `"${node.sourceLabel}" is not a catalogued textbook figure/table.`,
-              'Use BOARD_VISUAL with sourceLabel=null for an adapted teacher drawing.',
-            ].join(' '),
-          )
-        } else if (
-          !sourcePagesOverlap(
-            node.sourcePages,
-            sourceObject.sourcePages,
-          )
-        ) {
-          error(
-            `${node.field}.sourcePages`,
-            'CATALOG_VISUAL_PAGE_MISMATCH',
-            [
-              `"${node.sourceLabel}" is catalogued on canonical pages`,
-              `[${sourceObject.sourcePages.join(
-                ', ',
-              )}]`,
-              `but lesson claims [${node.sourcePages.join(
-                ', ',
-              )}].`,
-            ].join(' '),
-            sourceObject.sourcePages,
-          )
-        }
-      }
-
       if (
         node.boardDrawingSteps.length >
           0
@@ -2946,11 +2722,7 @@ function validateLesson(
     if (
       isObject(
         practice,
-      ) &&
-      safeStringArray(
-        [],
-      ) !==
-      null
+      )
     ) {
       if (
         !Array.isArray(
@@ -3126,15 +2898,11 @@ async function generateLesson(
     )
 
   /*
-   * IMPORTANT:
-   *
-   * withRetry wraps BOTH stream creation AND stream consumption.
-   *
-   * If the connection dies while chunks are being consumed,
-   * the whole attempt is still considered transient/retryable.
+   * Covers opening the stream and reading it to the end, so a
+   * connection that dies midway is reported as well.
    */
   const result =
-    await withRetry(
+    await runOnce(
       async () => {
         const stream =
           await ai.models.generateContentStream({
@@ -3448,27 +3216,11 @@ async function generateLesson(
     )
   }
 
-  const responseText =
-    streamed
-      .responseText
-      .trim()
-
-  if (
-    !responseText
-  ) {
-    throw new Error(
-      'Generation returned empty output.',
-    )
-  }
-
   return {
     lesson:
       parseJson(
-        responseText,
+        streamed.responseText,
       ),
-
-    attempt:
-      result.attempt,
 
     elapsedMs:
       result.elapsedMs,
@@ -3539,39 +3291,7 @@ async function main() {
   console.log(
     `Max output tokens  : ${MAX_OUTPUT_TOKENS.toLocaleString(
       'en-IN',
-    )}`,
-  )
-
-  console.log(
-    'Full chapter       : REQUIRED',
-  )
-
-  console.log(
-    'Concept ledger     : REQUIRED',
-  )
-
-  console.log(
-    'Source catalog     : REQUIRED',
-  )
-
-  console.log(
-    'Visual grounding   : YES',
-  )
-
-  console.log(
-    'Fallback           : NONE',
-  )
-
-  console.log(
-    'Gemini 3.7 calls   : 0',
-  )
-
-  console.log(
-    'Groq calls         : 0',
-  )
-
-  console.log(
-    'Supabase writes    : 0\n',
+    )}\n`,
   )
 
   await assertPreflight()
@@ -3790,7 +3510,7 @@ async function main() {
         'MEDIUM',
 
       attempt:
-        generation.attempt,
+        1,
 
       elapsedMs:
         generation.elapsedMs,
@@ -3945,10 +3665,6 @@ async function main() {
   )
 
   console.log(
-    `Generation attempt   : ${generation.attempt}/${MAX_ATTEMPTS}`,
-  )
-
-  console.log(
     `Latency              : ${generation.elapsedMs} ms`,
   )
 
@@ -3970,26 +3686,6 @@ async function main() {
 
   console.log(
     `Total tokens         : ${generation.usage.totalTokens ?? 'n/a'}`,
-  )
-
-  console.log(
-    'Fully audited        : NO',
-  )
-
-  console.log(
-    'Judge ready          : NO',
-  )
-
-  console.log(
-    'Gemini 3.7 calls     : 0',
-  )
-
-  console.log(
-    'Groq calls           : 0',
-  )
-
-  console.log(
-    'Supabase writes      : 0',
   )
 
   console.log(
@@ -4106,22 +3802,6 @@ main().catch(
       String(
         error,
       ),
-    )
-
-    console.error(
-      '\nNo weaker generation model was used.',
-    )
-
-    console.error(
-      'Gemini 3.7 was not used.',
-    )
-
-    console.error(
-      'Groq was not used.',
-    )
-
-    console.error(
-      'No Supabase data was changed.\n',
     )
 
     process.exitCode =

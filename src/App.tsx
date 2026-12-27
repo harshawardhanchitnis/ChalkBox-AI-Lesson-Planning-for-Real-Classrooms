@@ -17,7 +17,6 @@ import TopicLessonWorkspacePage from '@/pages/TopicLessonWorkspacePage'
 import TopicModePage from '@/pages/TopicModePage'
 
 // CHALKBOX_PRODUCT_RELEASE_IMPORTS
-import ProductSessionSync from '@/components/product/ProductSessionSync'
 import ProtectedProductRoute from '@/components/product/ProtectedProductRoute'
 import ForgotPasswordPage from '@/pages/ForgotPasswordPage'
 import MyTextbooksPage from '@/pages/MyTextbooksPage'
@@ -29,7 +28,6 @@ import ResetPasswordPage from '@/pages/ResetPasswordPage'
 function App() {
   return (
     <BrowserRouter>
-      <ProductSessionSync />
       <Routes>
         <Route
           path="/"

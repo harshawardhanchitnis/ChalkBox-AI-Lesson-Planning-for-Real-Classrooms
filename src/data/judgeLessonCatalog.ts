@@ -50,13 +50,3 @@ export function getJudgeLessonArtifact(
     },
   )
 }
-
-export function hasJudgeLesson(
-  lessonKey: string,
-) {
-  return Boolean(
-    getJudgeLessonArtifact(
-      lessonKey,
-    ),
-  )
-}

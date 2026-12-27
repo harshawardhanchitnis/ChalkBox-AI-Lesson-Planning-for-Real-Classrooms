@@ -1,5 +1,4 @@
-import type { ReactNode } from 'react'
-
+import { ArrowMarker, DiagramFrame } from '@/components/lesson/DiagramFrame'
 import { useLessonTranslation } from '@/hooks/useLessonTranslation'
 import {
   asNumber,
@@ -15,13 +14,6 @@ type Props = {
   lesson: JsonRecord
   presentation?: boolean
   language?: LessonLanguage
-}
-
-type FrameProps = {
-  title: string
-  badge: string
-  language: LessonLanguage
-  children: ReactNode
 }
 
 type DiagramLayout =
@@ -107,57 +99,6 @@ function clamp(
   return Math.min(
     max,
     Math.max(min, value),
-  )
-}
-
-function DiagramFrame({
-  title,
-  badge,
-  language,
-  children,
-}: FrameProps) {
-  return (
-    <figure className="overflow-hidden rounded-[24px] border border-[#cfd9cc] bg-[#102d21] shadow-[0_10px_30px_rgba(16,45,33,0.12)] print:break-inside-avoid print:shadow-none">
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/10 px-5 py-4 text-white">
-        <div>
-          <p className="text-[8px] font-extrabold uppercase tracking-[0.14em] text-[#a8cbb1]">
-            {language === 'hindi' ? 'बोर्ड दृश्य' : 'Generated board visual'}
-          </p>
-          <h3 className="mt-1 text-sm font-extrabold">
-            {title}
-          </h3>
-        </div>
-
-        <span className="rounded-full border border-white/15 bg-white/[0.08] px-3 py-1.5 text-[8px] font-bold text-[#d5e7d8]">
-          {badge}
-        </span>
-      </div>
-
-      <div className="p-3 sm:p-5 print:p-3">
-        {children}
-      </div>
-    </figure>
-  )
-}
-
-function ArrowMarker() {
-  return (
-    <defs>
-      <marker
-        id="topic-board-arrow"
-        markerWidth="8"
-        markerHeight="8"
-        refX="6"
-        refY="3"
-        orient="auto"
-        markerUnits="strokeWidth"
-      >
-        <path
-          d="M0,0 L0,6 L7,3 z"
-          fill={accent}
-        />
-      </marker>
-    </defs>
   )
 }
 
@@ -878,16 +819,6 @@ function primitiveMarkerPosition(
   const h =
     (primitive.h / 100) * height
 
-  if (
-    primitive.kind === 'line' ||
-    primitive.kind === 'arrow'
-  ) {
-    return {
-      x: x + w / 2,
-      y: y + h / 2,
-    }
-  }
-
   return {
     x: x + w / 2,
     y: y + h / 2,
@@ -1124,7 +1055,6 @@ function renderPrimitive(
   index: number,
   width: number,
   height: number,
-  showLabel = true,
 ) {
   const x =
     (primitive.x / 100) * width
@@ -1140,10 +1070,6 @@ function renderPrimitive(
     )
   const key =
     `${primitive.kind}-${index}`
-  const label =
-    showLabel
-      ? primitive.label
-      : ''
   const semantic =
     renderSemanticPrimitive(
       primitive,
@@ -1170,15 +1096,6 @@ function renderPrimitive(
           strokeLinecap="round"
           strokeLinejoin="round"
         />
-        {label && (
-          <DiagramLabel
-            x={x + w / 2}
-            y={y + h + 22}
-            value={label}
-            color={muted}
-            maxChars={22}
-          />
-        )}
       </g>
     )
   }
@@ -1201,15 +1118,6 @@ function renderPrimitive(
           stroke={soft}
           strokeWidth="2"
         />
-        {label && (
-          <DiagramLabel
-            x={x + Math.max(42, w * 0.28)}
-            y={y + h - 16}
-            value={label}
-            color={stroke}
-            maxChars={16}
-          />
-        )}
       </g>
     )
   }
@@ -1232,15 +1140,6 @@ function renderPrimitive(
           stroke={muted}
           strokeDasharray="5 5"
         />
-        {label && (
-          <DiagramLabel
-            x={x + w / 2}
-            y={y + h / 2 + 4}
-            value={label}
-            color={stroke}
-            maxChars={18}
-          />
-        )}
       </g>
     )
   }
@@ -1258,15 +1157,6 @@ function renderPrimitive(
           stroke={color}
           strokeWidth="2.5"
         />
-        {label && (
-          <DiagramLabel
-            x={x + w / 2}
-            y={y + h / 2}
-            value={label}
-            color={stroke}
-            maxChars={18}
-          />
-        )}
       </g>
     )
   }
@@ -1283,15 +1173,6 @@ function renderPrimitive(
           stroke={color}
           strokeWidth="2.5"
         />
-        {label && (
-          <DiagramLabel
-            x={x + w / 2}
-            y={y + h / 2}
-            value={label}
-            color={stroke}
-            maxChars={14}
-          />
-        )}
       </g>
     )
   }
@@ -1319,15 +1200,6 @@ function renderPrimitive(
               : undefined
           }
         />
-        {label && (
-          <DiagramLabel
-            x={(x + endX) / 2}
-            y={(y + endY) / 2 - 10}
-            value={label}
-            color={color}
-            maxChars={18}
-          />
-        )}
       </g>
     )
   }
@@ -1341,29 +1213,12 @@ function renderPrimitive(
           stroke={color}
           strokeWidth="3"
         />
-        {label && (
-          <DiagramLabel
-            x={x + w / 2}
-            y={y - 14}
-            value={label}
-            color={muted}
-            maxChars={20}
-          />
-        )}
       </g>
     )
   }
 
-  return (
-    <DiagramLabel
-      key={key}
-      x={x}
-      y={y}
-      value={label}
-      color={color}
-      maxChars={24}
-    />
-  )
+  // A label has nothing to draw here: its text is in the numbered legend.
+  return null
 }
 
 function DiagramLabel({
@@ -1595,7 +1450,6 @@ function ScenePanel({
                       index,
                       width,
                       drawingHeight,
-                      false,
                     )}
 
                     {marker && number && (
@@ -1727,7 +1581,7 @@ function SceneDiagram({
       aria-label={visual.title}
       preserveAspectRatio="xMidYMid meet"
     >
-      <ArrowMarker />
+      <ArrowMarker id="topic-board-arrow" />
 
       <rect
         x="18"
@@ -2092,7 +1946,7 @@ function ConceptDiagram({
       aria-label={visual.title}
       preserveAspectRatio="xMidYMid meet"
     >
-      <ArrowMarker />
+      <ArrowMarker id="topic-board-arrow" />
 
       <rect
         x="18"
@@ -2296,9 +2150,11 @@ function TopicLessonVisual({
   return (
     <div className={presentation ? 'mx-auto w-full max-w-[1080px]' : 'space-y-4'}>
       <DiagramFrame
+        eyebrow={language === 'hindi' ? 'बोर्ड दृश्य' : 'Generated board visual'}
         title={visual.title}
         badge={badge}
-        language={language}
+        className="print:break-inside-avoid print:shadow-none"
+        bodyClassName="p-3 sm:p-5 print:p-3"
       >
         {hasScene ? (
           <SceneDiagram visual={visual} />
