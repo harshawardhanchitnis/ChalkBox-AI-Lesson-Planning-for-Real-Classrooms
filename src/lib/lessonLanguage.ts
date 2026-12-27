@@ -6,35 +6,6 @@ export type {
   LessonLanguage,
 }
 
-type TranslationProgressEvent = {
-  loaded: number
-}
-
-type TranslationMonitor = {
-  addEventListener: (
-    type: 'downloadprogress',
-    listener: (event: TranslationProgressEvent) => void,
-  ) => void
-}
-
-type BrowserTranslator = {
-  translate: (input: string) => Promise<string>
-}
-
-type BrowserTranslatorStatic = {
-  create: (options: {
-    sourceLanguage: string
-    targetLanguage: string
-    monitor?: (monitor: TranslationMonitor) => void
-  }) => Promise<BrowserTranslator>
-}
-
-type TranslatorGlobal = typeof globalThis & {
-  Translator?: BrowserTranslatorStatic
-}
-
-let hindiTranslatorPromise: Promise<BrowserTranslator> | null = null
-
 const translationCache = new Map<string, string>()
 const inFlightTranslations = new Map<string, Promise<string>>()
 
@@ -107,46 +78,12 @@ function fixedHindiTranslation(text: string) {
   return null
 }
 
-function translatorApi() {
-  return (globalThis as TranslatorGlobal).Translator
-}
-
 export function supportsHindiTranslation() {
   // Classroom Hindi uses the audited server translation path. We deliberately
   // do not advertise the browser Translator API as a fallback because browser
   // output bypasses ChalkBox's Hindi quality gate.
   const supabaseUrl = String(import.meta.env.VITE_SUPABASE_URL ?? '').trim()
   return Boolean(supabaseUrl)
-}
-
-export function prepareHindiTranslator(
-  onProgress?: (progress: number) => void,
-) {
-  if (hindiTranslatorPromise) return hindiTranslatorPromise
-
-  const api = translatorApi()
-  if (!api) {
-    throw new Error(
-      'The on-device Hindi translator is unavailable in this browser.',
-    )
-  }
-
-  const created = api.create({
-    sourceLanguage: 'en',
-    targetLanguage: 'hi',
-    monitor(monitor) {
-      monitor.addEventListener('downloadprogress', (event) => {
-        onProgress?.(Math.round(event.loaded * 100))
-      })
-    },
-  })
-
-  hindiTranslatorPromise = created.catch((error: unknown) => {
-    hindiTranslatorPromise = null
-    throw error
-  })
-
-  return hindiTranslatorPromise
 }
 
 function translationEndpoint() {
@@ -281,9 +218,4 @@ export async function translateTextsToHindi(texts: string[]) {
       return queueHindiTranslation(trimmed)
     }),
   )
-}
-
-export async function translateToHindi(text: string) {
-  const [translated] = await translateTextsToHindi([text])
-  return translated ?? text
 }

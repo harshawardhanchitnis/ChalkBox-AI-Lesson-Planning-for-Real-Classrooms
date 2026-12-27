@@ -128,7 +128,7 @@ type LessonIndex = {
   chunks: RawChunk[]
 }
 
-type EmbeddingRecord = {
+export type EmbeddingRecord = {
   schemaVersion: 1
 
   chunkId: string
@@ -155,7 +155,7 @@ type EmbeddingRecord = {
   createdAt: string
 }
 
-type EmbeddingStore = {
+export type EmbeddingStore = {
   schemaVersion: 1
   model: string
   dimensions: number

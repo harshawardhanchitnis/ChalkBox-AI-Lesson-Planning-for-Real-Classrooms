@@ -350,57 +350,26 @@ function TopicLessonWorkspacePage() {
             </span>
           ) : (
             <>
-              <button
-                type="button"
-                onClick={() => setMode('full')}
-                className={`flex shrink-0 items-center gap-2 rounded-xl px-4 py-2.5 text-[10px] font-extrabold transition-all ${
-                  mode === 'full'
-                    ? 'bg-[#0f5132] text-white shadow-sm'
-                    : 'bg-[#f0f4ee] text-[#5e6b62] hover:bg-[#e5eee2]'
-                }`}
-              >
-                <Sparkles className="size-3.5" />
-                {language === 'hindi' ? 'पूरा प्लान' : 'Full Plan'}
-              </button>
-
-              <button
-                type="button"
-                onClick={() => setMode('teach')}
-                className={`flex shrink-0 items-center gap-2 rounded-xl px-4 py-2.5 text-[10px] font-extrabold transition-all ${
-                  mode === 'teach'
-                    ? 'bg-[#0f5132] text-white shadow-sm'
-                    : 'bg-[#f0f4ee] text-[#5e6b62] hover:bg-[#e5eee2]'
-                }`}
-              >
-                <GraduationCap className="size-3.5" />
-                {language === 'hindi' ? 'कक्षा शुरू करें' : 'Start Class'}
-              </button>
-
-              <button
-                type="button"
-                onClick={() => setMode('quick')}
-                className={`flex shrink-0 items-center gap-2 rounded-xl px-4 py-2.5 text-[10px] font-extrabold transition-all ${
-                  mode === 'quick'
-                    ? 'bg-[#0f5132] text-white shadow-sm'
-                    : 'bg-[#f0f4ee] text-[#5e6b62] hover:bg-[#e5eee2]'
-                }`}
-              >
-                <Zap className="size-3.5" />
-                {language === 'hindi' ? 'त्वरित पढ़ाएँ' : 'Quick Teach'}
-              </button>
-
-              <button
-                type="button"
-                onClick={() => setMode('flashcards')}
-                className={`flex shrink-0 items-center gap-2 rounded-xl px-4 py-2.5 text-[10px] font-extrabold transition-all ${
-                  mode === 'flashcards'
-                    ? 'bg-[#0f5132] text-white shadow-sm'
-                    : 'bg-[#f0f4ee] text-[#5e6b62] hover:bg-[#e5eee2]'
-                }`}
-              >
-                <Lightbulb className="size-3.5" />
-                {language === 'hindi' ? 'फ्लैशकार्ड' : 'Flashcards'}
-              </button>
+              {([
+                ['full', Sparkles, 'Full Plan', 'पूरा प्लान'],
+                ['teach', GraduationCap, 'Start Class', 'कक्षा शुरू करें'],
+                ['quick', Zap, 'Quick Teach', 'त्वरित पढ़ाएँ'],
+                ['flashcards', Lightbulb, 'Flashcards', 'फ्लैशकार्ड'],
+              ] as const).map(([key, Icon, english, hindi]) => (
+                <button
+                  key={key}
+                  type="button"
+                  onClick={() => setMode(key)}
+                  className={`flex shrink-0 items-center gap-2 rounded-xl px-4 py-2.5 text-[10px] font-extrabold transition-all ${
+                    mode === key
+                      ? 'bg-[#0f5132] text-white shadow-sm'
+                      : 'bg-[#f0f4ee] text-[#5e6b62] hover:bg-[#e5eee2]'
+                  }`}
+                >
+                  <Icon className="size-3.5" />
+                  {language === 'hindi' ? hindi : english}
+                </button>
+              ))}
 
               <span className="mx-1 hidden h-8 w-px shrink-0 bg-[#dce4da] sm:block" />
 
@@ -445,18 +414,11 @@ function TopicLessonWorkspacePage() {
           onSave={saveSection}
           onReset={resetSection}
           onResetAll={resetAll}
-          onDone={() =>
-            setMode(
-              bundle.request.requestMode === 'focused'
-                ? 'focused'
-                : 'full',
-            )
-          }
+          onDone={() => setMode('full')}
         />
       )}
 
-      {mode === 'focused' &&
-        bundle.request.requestMode === 'focused' && (
+      {focusedMode && (
         <FocusedTeachingView
           lesson={lesson}
           lessonKey={lessonKey}

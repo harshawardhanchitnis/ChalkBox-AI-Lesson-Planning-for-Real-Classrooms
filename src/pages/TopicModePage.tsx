@@ -34,7 +34,6 @@ import { useProductSession } from '@/hooks/useProductSession'
 import { Button } from '@/components/ui/button'
 import { upsertCloudPlan } from '@/lib/productCloud'
 import {
-  activateTopicLessonBundle,
   clearTopicDraft,
   clearTopicLessonHistory,
   deleteTopicLessonFromHistory,
@@ -296,7 +295,7 @@ function TopicModePage() {
       return
     }
 
-    activateTopicLessonBundle(bundle)
+    saveTopicLessonBundle(bundle)
     navigate('/topic/lesson')
   }
 

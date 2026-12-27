@@ -8,6 +8,9 @@ import {
 import path from 'node:path'
 import process from 'node:process'
 
+import type { EmbeddingRecord, EmbeddingStore } from './embed-textbooks'
+import type { LessonIndexFile, RawTextbookChunk } from './index-textbooks'
+
 /* ============================================================
    CHALKBOX — SUPABASE TEXTBOOK SEED GENERATOR v2
 
@@ -150,82 +153,6 @@ const LESSONS: LessonDefinition[] = [
   },
 ]
 
-type RawChunk = {
-  schemaVersion: number
-
-  chunkId: string
-
-  lessonKey: string
-  classLevel: number
-  subject: string
-  lessonTitle: string
-  sourceFileName: string
-
-  chunkIndex: number
-
-  content: string
-
-  pageStart: number
-  pageEnd: number
-
-  sectionTitle: string | null
-
-  charCount: number
-  approxTokenCount: number
-
-  sha256: string
-
-  metadata?: Record<string, unknown>
-}
-
-type LessonIndex = {
-  schemaVersion: number
-  pipeline: string
-  chunks: RawChunk[]
-}
-
-type EmbeddingRecord = {
-  schemaVersion: number
-
-  chunkId: string
-
-  lessonKey: string
-
-  classLevel: number
-  subject: string
-  lessonTitle: string
-  sourceFileName: string
-
-  chunkIndex: number
-
-  pageStart: number
-  pageEnd: number
-
-  contentSha256: string
-  embeddingInputSha256: string
-
-  model: string
-  dimensions: number
-  formatVersion: string
-
-  embedding: number[]
-
-  createdAt: string
-}
-
-type EmbeddingStore = {
-  schemaVersion: number
-
-  model: string
-  dimensions: number
-  formatVersion: string
-
-  records: Record<
-    string,
-    EmbeddingRecord
-  >
-}
-
 function sha256(value: string) {
   return createHash('sha256')
     .update(value, 'utf8')
@@ -233,7 +160,7 @@ function sha256(value: string) {
 }
 
 function embeddingInput(
-  chunk: RawChunk,
+  chunk: RawTextbookChunk,
 ) {
   return (
     `title: ${chunk.lessonTitle} | ` +
@@ -362,7 +289,7 @@ async function loadLesson(
   const parsed =
     JSON.parse(
       raw,
-    ) as LessonIndex
+    ) as LessonIndexFile
 
   if (
     !Array.isArray(
@@ -388,7 +315,7 @@ async function loadLesson(
 
 function validateLesson(
   lesson: LessonDefinition,
-  chunks: RawChunk[],
+  chunks: RawTextbookChunk[],
   embeddings: EmbeddingStore,
 ) {
   const seenIndexes =
@@ -542,7 +469,7 @@ function validateLesson(
 }
 
 function metadataJson(
-  chunk: RawChunk,
+  chunk: RawTextbookChunk,
   record: EmbeddingRecord,
 ) {
   return JSON.stringify({
@@ -570,7 +497,7 @@ function metadataJson(
 }
 
 function valuesRow(
-  chunk: RawChunk,
+  chunk: RawTextbookChunk,
   record: EmbeddingRecord,
 ) {
   return [
@@ -631,7 +558,7 @@ function valuesRow(
 
 function buildLessonSql(
   lesson: LessonDefinition,
-  chunks: RawChunk[],
+  chunks: RawTextbookChunk[],
   embeddings: EmbeddingStore,
 ) {
   const ordered =

@@ -1,5 +1,4 @@
-import type { ReactNode } from 'react'
-
+import { ArrowMarker, DiagramFrame } from '@/components/lesson/DiagramFrame'
 import ElectricityCircuitDiagram from '@/components/lesson/ElectricityCircuitDiagram'
 import PrivateTextbookLessonVisual from '@/components/lesson/PrivateTextbookLessonVisual'
 import TopicLessonVisual from '@/components/lesson/TopicLessonVisual'
@@ -15,72 +14,16 @@ type Props = {
   language?: LessonLanguage
 }
 
-type FrameProps = {
-  title: string
-  sourcePage: string
-  children: ReactNode
-}
-
-function DiagramFrame({
-  title,
-  sourcePage,
-  children,
-}: FrameProps) {
-  return (
-    <figure className="overflow-hidden rounded-[24px] border border-[#cfd9cc] bg-[#102d21] shadow-[0_10px_30px_rgba(16,45,33,0.12)]">
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/10 px-5 py-4 text-white">
-        <div>
-          <p className="text-[8px] font-extrabold uppercase tracking-[0.14em] text-[#a8cbb1]">
-            Board visual
-          </p>
-          <h3 className="mt-1 text-sm font-extrabold">
-            {title}
-          </h3>
-        </div>
-
-        <span className="rounded-full border border-white/15 bg-white/[0.08] px-3 py-1.5 text-[8px] font-bold text-[#d5e7d8]">
-          {sourcePage}
-        </span>
-      </div>
-
-      <div className="overflow-x-auto p-4 sm:p-6">
-        {children}
-      </div>
-    </figure>
-  )
-}
-
 const stroke = '#eaf3e8'
 const muted = '#b7d1bd'
 const accent = '#f3c96b'
 const soft = '#78b88e'
 
-function ArrowMarker() {
-  return (
-    <defs>
-      <marker
-        id="chalkbox-arrow"
-        markerWidth="8"
-        markerHeight="8"
-        refX="6"
-        refY="3"
-        orient="auto"
-        markerUnits="strokeWidth"
-      >
-        <path
-          d="M0,0 L0,6 L7,3 z"
-          fill={accent}
-        />
-      </marker>
-    </defs>
-  )
-}
-
 function LifeProcessesVisual() {
   return (
     <DiagramFrame
       title="Break-down of glucose by various pathways"
-      sourcePage="Textbook page 10"
+      badge="Textbook page 10"
     >
       <svg
         viewBox="0 0 980 430"
@@ -88,7 +31,7 @@ function LifeProcessesVisual() {
         role="img"
         aria-label="Flowchart showing glucose breaking down to pyruvate and then into aerobic and anaerobic respiration pathways"
       >
-        <ArrowMarker />
+        <ArrowMarker id="chalkbox-arrow" />
 
         <rect x="35" y="165" width="190" height="78" rx="16" fill="#183e2e" stroke={soft} strokeWidth="2" />
         <text x="130" y="195" textAnchor="middle" fill={stroke} fontSize="18" fontWeight="700">Glucose</text>
@@ -129,7 +72,7 @@ function ElectroplatingVisual() {
   return (
     <DiagramFrame
       title="Copper electroplating circuit"
-      sourcePage="Textbook page 7"
+      badge="Textbook page 7"
     >
       <svg
         viewBox="0 0 900 470"
@@ -137,7 +80,7 @@ function ElectroplatingVisual() {
         role="img"
         aria-label="Electroplating diagram with copper sulphate solution, positive and negative copper plates, battery and copper transfer"
       >
-        <ArrowMarker />
+        <ArrowMarker id="chalkbox-arrow" />
 
         <line x1="250" y1="55" x2="650" y2="55" stroke={stroke} strokeWidth="3" />
         <line x1="430" y1="40" x2="430" y2="70" stroke={stroke} strokeWidth="4" />
@@ -175,7 +118,7 @@ function ConductorTesterVisual() {
   return (
     <DiagramFrame
       title="Testing a material for electrical conductivity"
-      sourcePage="Textbook page 14"
+      badge="Textbook page 14"
     >
       <svg
         viewBox="0 0 920 390"
@@ -183,7 +126,7 @@ function ConductorTesterVisual() {
         role="img"
         aria-label="Simple circuit with cell, bulb, clips A and B and a test sample between the clips"
       >
-        <ArrowMarker />
+        <ArrowMarker id="chalkbox-arrow" />
 
         <line x1="120" y1="200" x2="260" y2="200" stroke={stroke} strokeWidth="4" />
         <line x1="260" y1="200" x2="260" y2="90" stroke={stroke} strokeWidth="4" />
@@ -227,7 +170,7 @@ function MomentumVisual() {
   return (
     <DiagramFrame
       title="Collision and conservation of momentum"
-      sourcePage="Textbook page 10"
+      badge="Textbook page 10"
     >
       <svg
         viewBox="0 0 960 500"
@@ -235,7 +178,7 @@ function MomentumVisual() {
         role="img"
         aria-label="Three-stage collision diagram showing two balls before, during and after collision with equal and opposite forces"
       >
-        <ArrowMarker />
+        <ArrowMarker id="chalkbox-arrow" />
 
         <text x="60" y="55" fill={accent} fontSize="14" fontWeight="700">BEFORE COLLISION</text>
         <circle cx="300" cy="85" r="38" fill="#285b41" stroke={stroke} strokeWidth="2" />
@@ -280,7 +223,7 @@ function WorkEnergyVisual() {
   return (
     <DiagramFrame
       title="Path independence of work done against gravity"
-      sourcePage="Textbook page 25"
+      badge="Textbook page 25"
     >
       <svg
         viewBox="0 0 940 430"
@@ -288,7 +231,7 @@ function WorkEnergyVisual() {
         role="img"
         aria-label="Two paths raising a block to the same height h, one vertical and one stair-shaped, both labeled with work mgh"
       >
-        <ArrowMarker />
+        <ArrowMarker id="chalkbox-arrow" />
 
         <line x1="70" y1="355" x2="870" y2="355" stroke={stroke} strokeWidth="4" />
 

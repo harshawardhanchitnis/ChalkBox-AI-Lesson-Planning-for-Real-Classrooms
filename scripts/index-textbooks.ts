@@ -29,7 +29,7 @@ type LessonDefinition = {
   endPage: number
 }
 
-type RawTextbookChunk = {
+export type RawTextbookChunk = {
   schemaVersion: 1
   chunkId: string
   lessonKey: string
@@ -53,7 +53,7 @@ type RawTextbookChunk = {
   }
 }
 
-type LessonIndexFile = {
+export type LessonIndexFile = {
   schemaVersion: 1
   pipeline: 'raw-page-v1'
   generatedAt: string

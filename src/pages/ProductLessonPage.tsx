@@ -2,8 +2,6 @@ import { ArrowLeft, CheckCircle2, Lightbulb, MessageSquareText, MonitorUp, Print
 import { useEffect, useMemo, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 
-import '@/styles/product-print-final.css'
-
 import CustomizePlanPanel from '@/components/lesson/CustomizePlanPanel'
 import FocusedTeachingView from '@/components/lesson/FocusedTeachingView'
 import LessonFlashcards from '@/components/lesson/LessonFlashcards'

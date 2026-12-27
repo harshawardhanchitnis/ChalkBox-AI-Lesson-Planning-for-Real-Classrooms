@@ -131,12 +131,6 @@ const MAX_OUTPUT_TOKENS =
 const REQUEST_TIMEOUT_MS =
   180_000
 
-const MAX_ATTEMPTS =
-  1
-
-const RETRY_BASE_DELAY_MS =
-  8_000
-
 /* ============================================================
    PATHS
    ============================================================ */
@@ -570,18 +564,6 @@ function sameStringArray(
   )
 }
 
-function sleep(
-  milliseconds: number,
-) {
-  return new Promise<void>(
-    (resolve) =>
-      setTimeout(
-        resolve,
-        milliseconds,
-      ),
-  )
-}
-
 function parseJson(
   text: string,
 ) {
@@ -608,7 +590,7 @@ function parseJson(
 }
 
 /* ============================================================
-   ERROR / RETRY HELPERS
+   ERROR HELPERS
    ============================================================ */
 
 function collectErrorText(
@@ -784,158 +766,28 @@ function extractHttpStatus(
     : null
 }
 
-function isTransientError(
-  error: unknown,
+/*
+ * One attempt only, to preserve the daily quota. A failed call is
+ * reported and the audit can be started again by hand.
+ */
+async function runOnce<T>(
+  operation: () => Promise<T>,
 ) {
-  const status =
-    extractHttpStatus(
-      error,
-    )
+  const startedAt = Date.now()
 
-  if (
-    status === 500 ||
-    status === 502 ||
-    status === 503 ||
-    status === 504
-  ) {
-    return true
+  console.log(`[Auditor] calling ${AUDIT_MODEL}`)
+
+  try {
+    const value = await operation()
+
+    return { value, elapsedMs: Date.now() - startedAt }
+  } catch (error) {
+    console.error(`[Auditor] failed after ${Date.now() - startedAt} ms`)
+    console.error(`[Auditor] status=${extractHttpStatus(error) ?? 'none'}`)
+    console.error(`[Auditor] ${collectErrorText(error)}\n`)
+
+    throw error
   }
-
-  /*
-   * Do not retry 429 automatically.
-   * Preserve daily/rate quota.
-   */
-  if (
-    status === 429
-  ) {
-    return false
-  }
-
-  const text =
-    collectErrorText(
-      error,
-    )
-      .toUpperCase()
-
-  const patterns = [
-    'FETCH FAILED',
-    'HEADERS TIMEOUT',
-    'BODY TIMEOUT',
-    'UND_ERR_HEADERS_TIMEOUT',
-    'UND_ERR_BODY_TIMEOUT',
-    'UND_ERR_CONNECT_TIMEOUT',
-    'UND_ERR_SOCKET',
-    'ECONNRESET',
-    'ETIMEDOUT',
-    'EAI_AGAIN',
-    'SOCKET HANG UP',
-    'NETWORK ERROR',
-    'NETWORKERROR',
-  ]
-
-  return patterns.some(
-    (pattern) =>
-      text.includes(
-        pattern,
-      ),
-  )
-}
-
-async function withRetry<T>(
-  operation:
-    () => Promise<T>,
-) {
-  let lastError:
-    unknown
-
-  for (
-    let attempt = 1;
-    attempt <=
-      MAX_ATTEMPTS;
-    attempt += 1
-  ) {
-    const startedAt =
-      Date.now()
-
-    console.log(
-      `[Auditor] ${AUDIT_MODEL} attempt ${attempt}/${MAX_ATTEMPTS}`,
-    )
-
-    try {
-      const value =
-        await operation()
-
-      return {
-        value,
-        attempt,
-        elapsedMs:
-          Date.now() -
-          startedAt,
-      }
-    } catch (
-      error
-    ) {
-      lastError =
-        error
-
-      const elapsedMs =
-        Date.now() -
-        startedAt
-
-      const transient =
-        isTransientError(
-          error,
-        )
-
-      console.error(
-        `[Auditor] attempt ${attempt} failed after ${elapsedMs} ms`,
-      )
-
-      console.error(
-        `[Auditor] status=${extractHttpStatus(
-          error,
-        ) ?? 'none'} transient=${transient}`,
-      )
-
-      console.error(
-        `[Auditor] ${collectErrorText(
-          error,
-        )}\n`,
-      )
-
-      if (
-        !transient
-      ) {
-        throw error
-      }
-
-      if (
-        attempt >=
-          MAX_ATTEMPTS
-      ) {
-        break
-      }
-
-      const delay =
-        RETRY_BASE_DELAY_MS +
-        Math.floor(
-          Math.random() *
-            4_000,
-        )
-
-      console.log(
-        `[Auditor] temporary failure; retrying once in ${Math.ceil(
-          delay / 1000,
-        )}s...\n`,
-      )
-
-      await sleep(
-        delay,
-      )
-    }
-  }
-
-  throw lastError
 }
 
 /* ============================================================
@@ -1452,26 +1304,6 @@ function deterministicPreAudit(
     issues.push({
       severity:
         'ERROR',
-
-      field,
-
-      issueType,
-
-      message,
-
-      sourcePages,
-    })
-  }
-
-  function warning(
-    field: string,
-    issueType: string,
-    message: string,
-    sourcePages?: number[],
-  ) {
-    issues.push({
-      severity:
-        'WARNING',
 
       field,
 
@@ -2064,33 +1896,6 @@ function deterministicPreAudit(
         ].join(' '),
       )
     }
-  }
-
-  /* ----------------------------------------------------------
-     Non-semantic normalization records
-     ---------------------------------------------------------- */
-
-  /*
-   * Normalizations are stored on outer artifact and checked
-   * separately in main().
-   */
-
-  if (
-    issues.filter(
-      (issue) =>
-        issue.severity ===
-          'ERROR',
-    ).length ===
-      0
-  ) {
-    /*
-     * Semantic validity remains pending model audit.
-     */
-    warning(
-      'lesson',
-      'SEMANTIC_MULTIMODAL_AUDIT_PENDING',
-      'Deterministic provenance passed; independent semantic and multimodal audit is still required.',
-    )
   }
 
   return issues
@@ -2783,9 +2588,16 @@ const SCORE_FIELDS = [
   'overall',
 ] as const
 
+type ModelAudit = {
+  decision: 'PASS' | 'REPAIR_REQUIRED' | 'REJECT'
+  scores: Record<(typeof SCORE_FIELDS)[number], number>
+  independentConceptAudit: { majorConcepts: unknown[] }
+  issues: unknown[]
+}
+
 function validateModelAudit(
   raw: unknown,
-) {
+): ModelAudit {
   if (
     !isObject(
       raw,
@@ -2958,7 +2770,7 @@ function validateModelAudit(
     }
   }
 
-  return raw
+  return raw as ModelAudit
 }
 
 /* ============================================================
@@ -2993,13 +2805,11 @@ async function runAudit(
     )
 
   /*
-   * Entire stream lifecycle is wrapped by withRetry.
-   *
-   * A stream failure midway through output therefore remains
-   * retryable under our existing bounded transient policy.
+   * Covers opening the stream and reading it to the end, so a
+   * failure midway through the output is reported as well.
    */
   const result =
-    await withRetry(
+    await runOnce(
       async () => {
         const stream =
           await ai.models.generateContentStream({
@@ -3315,9 +3125,6 @@ async function runAudit(
         ),
       ),
 
-    attempt:
-      result.attempt,
-
     elapsedMs:
       result.elapsedMs,
 
@@ -3375,47 +3182,7 @@ async function main() {
   )
 
   console.log(
-    `Audit policy       : ${AUDIT_POLICY_VERSION}`,
-  )
-
-  console.log(
-    'Generator policy   : v5 catalog-grounded',
-  )
-
-  console.log(
-    'Source catalog     : REQUIRED',
-  )
-
-  console.log(
-    'Catalog SHA bind   : REQUIRED',
-  )
-
-  console.log(
-    'Source-claim gate  : REQUIRED',
-  )
-
-  console.log(
-    'Full chapter       : REQUIRED',
-  )
-
-  console.log(
-    'Visual PDF         : YES',
-  )
-
-  console.log(
-    'Repairs            : NO',
-  )
-
-  console.log(
-    'Gemini 3.7 calls   : 0',
-  )
-
-  console.log(
-    'Groq calls         : 0',
-  )
-
-  console.log(
-    'Supabase writes    : 0\n',
+    `Audit policy       : ${AUDIT_POLICY_VERSION}\n`,
   )
 
   /* ----------------------------------------------------------
@@ -3666,17 +3433,11 @@ async function main() {
           'ERROR',
     )
 
-  /*
-   * SEMANTIC_MULTIMODAL_AUDIT_PENDING is expected and should
-   * not be treated as a final warning.
-   */
   const deterministicWarnings =
     deterministicIssues.filter(
       (issue) =>
         issue.severity ===
-          'WARNING' &&
-        issue.issueType !==
-          'SEMANTIC_MULTIMODAL_AUDIT_PENDING',
+          'WARNING',
     )
 
   console.log(
@@ -3785,26 +3546,6 @@ async function main() {
   const modelAudit =
     audit.modelAudit
 
-  /* ----------------------------------------------------------
-     Safe narrowing
-     ---------------------------------------------------------- */
-
-  if (
-    !isObject(
-      modelAudit
-        .independentConceptAudit,
-    ) ||
-    !Array.isArray(
-      modelAudit
-        .independentConceptAudit
-        .majorConcepts,
-    )
-  ) {
-    throw new Error(
-      'Independent concept audit malformed after validation.',
-    )
-  }
-
   const concepts =
     modelAudit
       .independentConceptAudit
@@ -3846,52 +3587,24 @@ async function main() {
         ),
     ).length
 
-  /* ----------------------------------------------------------
-   Safely narrow model audit issues
+  const auditErrors =
+    modelAudit.issues.filter(
+      (issue) =>
+        isObject(issue) &&
+        issue.severity ===
+          'ERROR',
+    )
 
-   validateModelAudit() already verifies this at runtime, but
-   TypeScript does not preserve that narrowing across the
-   function boundary.
-   ---------------------------------------------------------- */
-
-const modelIssues =
-  modelAudit.issues
-
-if (
-  !Array.isArray(
-    modelIssues,
-  )
-) {
-  throw new Error(
-    'Model audit issues array is missing after validation.',
-  )
-}
-
-const auditErrors =
-  modelIssues.filter(
-    (issue) =>
-      isObject(
-        issue,
-      ) &&
-      issue.severity ===
-        'ERROR',
-  )
-
-const auditWarnings =
-  modelIssues.filter(
-    (issue) =>
-      isObject(
-        issue,
-      ) &&
-      issue.severity ===
-        'WARNING',
-  )
+  const auditWarnings =
+    modelAudit.issues.filter(
+      (issue) =>
+        isObject(issue) &&
+        issue.severity ===
+          'WARNING',
+    )
 
   let finalDecision =
-    modelAudit.decision as
-      'PASS' |
-      'REPAIR_REQUIRED' |
-      'REJECT'
+    modelAudit.decision
 
   /*
    * Hard final consistency gates.
@@ -4017,7 +3730,7 @@ const auditWarnings =
         'MEDIUM',
 
       attempt:
-        audit.attempt,
+        1,
 
       elapsedMs:
         audit.elapsedMs,
@@ -4178,44 +3891,17 @@ const auditWarnings =
   )
 
   console.log(
-    'Gemini 3.7 calls       : 0',
+    '\nScores:',
   )
 
-  console.log(
-    'Groq calls             : 0',
-  )
-
-  console.log(
-    'Supabase writes        : 0',
-  )
-
-  console.log(
-  '\nScores:',
-)
-
-const modelScores =
-  modelAudit.scores
-
-if (
-  !isObject(
-    modelScores,
-  )
-) {
-  throw new Error(
-    'Model audit scores object is missing after validation.',
-  )
-}
-
-for (
-  const field
-  of SCORE_FIELDS
-) {
-  console.log(
-    `- ${field}: ${String(
-      modelScores[field],
-    )}/10`,
-  )
-}
+  for (
+    const field
+    of SCORE_FIELDS
+  ) {
+    console.log(
+      `- ${field}: ${modelAudit.scores[field]}/10`,
+    )
+  }
 
   console.log(
     '\nOutput:',
@@ -4297,19 +3983,7 @@ main().catch(
     )
 
     console.error(
-      '\nNo repair was performed.',
-    )
-
-    console.error(
-      'No Gemini 3.7 call was made.',
-    )
-
-    console.error(
-      'No Groq call was made.',
-    )
-
-    console.error(
-      'No Supabase data was changed.\n',
+      '\nNo repair was performed.\n',
     )
 
     process.exitCode =

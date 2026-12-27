@@ -253,11 +253,6 @@ function applySafetyGuardrails(lesson: JsonRecord) {
       )
     }
 
-    const hydrogenGeneration = /\b(hydrogen gas|hydrogen|h2\b)\b/i.test(activityText) && /\b(acid|metal|zinc|magnesium|electrolysis|generate|evolve|collect)\b/i.test(activityText)
-    if (hydrogenGeneration) {
-      activity.safetyNote = mergeSafetyNote(asString(activity.safetyNote), 'Keep hydrogen generation and collection away from open flames, sparks and hot surfaces. Do not use an ignition or pop test as a student activity; any teacher-only demonstration must use a tiny quantity with eye protection and clear separation from learners.')
-    }
-
     if (/\b(knife|blade|scalpel|cut a .*potato|cut .* into .*halves)\b/i.test(activityText)) {
       activity.steps = (activity.steps as unknown[]).map((item) =>
         typeof item === 'string' && /\bcut\b/i.test(item)

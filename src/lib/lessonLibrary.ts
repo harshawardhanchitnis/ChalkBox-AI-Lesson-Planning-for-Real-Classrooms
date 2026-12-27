@@ -1,8 +1,8 @@
 import { textbookLessons } from '@/data/textbookCatalog'
 import { asString } from '@/lib/lessonExperience'
 import {
-  activateTopicLessonBundle,
   loadTopicLessonHistory,
+  saveTopicLessonBundle,
   type TopicLessonBundle,
 } from '@/lib/topicMode'
 
@@ -157,7 +157,7 @@ export function getLessonLibraryItems(): LessonLibraryItem[] {
 
 export function activateLibraryItem(item: LessonLibraryItem) {
   if (item.mode === 'topic' && item.topicBundle) {
-    activateTopicLessonBundle(item.topicBundle)
+    saveTopicLessonBundle(item.topicBundle)
   }
 }
 

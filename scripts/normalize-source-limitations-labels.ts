@@ -295,23 +295,7 @@ async function main() {
   )
 
   console.log(
-    'Operation       : deterministic only',
-  )
-
-  console.log(
-    'Semantic repair : NO',
-  )
-
-  console.log(
-    'Gemini calls    : 0',
-  )
-
-  console.log(
-    'Groq calls      : 0',
-  )
-
-  console.log(
-    'Supabase writes : 0\n',
+    'Operation       : deterministic only\n',
   )
 
   const artifactFile =
@@ -592,22 +576,6 @@ async function main() {
   )
 
   console.log(
-    'Teaching content  : unchanged',
-  )
-
-  console.log(
-    'Semantic repair   : NO',
-  )
-
-  console.log(
-    'Gemini calls      : 0',
-  )
-
-  console.log(
-    'Supabase writes   : 0',
-  )
-
-  console.log(
     '\nBackup:',
   )
 
@@ -661,14 +629,6 @@ main().catch(
         : String(
             error,
           ),
-    )
-
-    console.error(
-      '\nNo AI call was made.',
-    )
-
-    console.error(
-      'No Supabase data was changed.\n',
     )
 
     process.exitCode =

@@ -299,12 +299,6 @@ export function saveTopicLessonBundle(
   writeHistory(next)
 }
 
-export function activateTopicLessonBundle(
-  bundle: TopicLessonBundle,
-) {
-  saveTopicLessonBundle(bundle)
-}
-
 export function deleteTopicLessonFromHistory(
   generationId: string,
 ) {
@@ -329,10 +323,6 @@ export function loadTopicLessonBundle() {
   return isTopicBundle(parsed)
     ? parsed
     : null
-}
-
-export function clearTopicLessonBundle() {
-  localStorage.removeItem(storageKey)
 }
 
 export function saveTopicDraft(
